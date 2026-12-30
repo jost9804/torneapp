@@ -30,7 +30,13 @@ export class AccessService {
 
   async hasRole(userId: string, tournamentId: string, role: Role) {
     const membership = await this.prisma.membership.findFirst({
-      where: { userId, tournamentId, role, status: 'ACTIVE' },
+      where: {
+        userId,
+        tournamentId,
+        role,
+        status: 'ACTIVE',
+        user: { suspendedAt: null },
+      },
       select: { id: true },
     });
     return membership !== null;
@@ -65,8 +71,11 @@ export class AccessService {
     const { id } = this.signedIn(user);
     const account = await this.prisma.user.findUnique({
       where: { id },
-      select: { emailVerifiedAt: true },
+      select: { emailVerifiedAt: true, suspendedAt: true },
     });
+    if (account?.suspendedAt) {
+      throw new ForbiddenException('Tu cuenta está suspendida');
+    }
     if (!account?.emailVerifiedAt) {
       throw new ForbiddenException('Confirma tu correo para hacer esto. Revisa tu bandeja de entrada.');
     }
@@ -75,7 +84,7 @@ export class AccessService {
   /** Roles the user holds in a club (owner, admin, coach, spokesperson, captain). */
   async clubRoles(userId: string, clubId: string): Promise<ClubRole[]> {
     const rows = await this.prisma.clubMember.findMany({
-      where: { userId, clubId },
+      where: { userId, clubId, user: { suspendedAt: null } },
       select: { role: true },
     });
     return rows.map((r) => r.role);

@@ -28,6 +28,13 @@ export class MembershipsService {
   async join(user: AuthUser, tournamentId: string, dto: JoinTournamentDto) {
     await this.access.requireVerified(user);
     await this.assertTournament(tournamentId);
+    const blocked = await this.prisma.userBlock.count({
+      where: {
+        blockedId: user.id,
+        blocker: { memberships: { some: { tournamentId, role: 'ADMIN', status: 'ACTIVE' } } },
+      },
+    });
+    if (blocked > 0) throw new ForbiddenException('No puedes unirte a este torneo');
     const teamId = await this.teamFor(tournamentId, dto.role, dto.teamId);
     await this.assertNotMember(user.id, tournamentId, dto.role);
     return this.prisma.membership.create({
@@ -42,7 +49,8 @@ export class MembershipsService {
     const invitee = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
-    if (!invitee) {
+    // Someone who blocked the admin looks the same as someone without an account
+    if (!invitee || (await this.hasBlocked(invitee.id, user!.id))) {
       throw new NotFoundException(
         'No hay ninguna cuenta con ese correo. Pídele que se registre primero.',
       );
@@ -85,7 +93,14 @@ export class MembershipsService {
     const isAdmin =
       user !== undefined && (await this.access.hasRole(user.id, tournamentId, 'ADMIN'));
     return this.prisma.membership.findMany({
-      where: { tournamentId, ...(isAdmin ? {} : { status: 'ACTIVE' }) },
+      where: {
+        tournamentId,
+        ...(isAdmin ? {} : { status: 'ACTIVE' }),
+        // Admins still see blocked people so they can remove them
+        ...(user && !isAdmin
+          ? { user: { blockedBy: { none: { blockerId: user.id } } } }
+          : {}),
+      },
       orderBy: [{ status: 'asc' }, { role: 'asc' }, { createdAt: 'asc' }],
       include: this.memberInclude(isAdmin),
     });
@@ -121,6 +136,13 @@ export class MembershipsService {
       }
     }
     await this.prisma.membership.delete({ where: { id } });
+  }
+
+  private async hasBlocked(blockerId: string, blockedId: string) {
+    const block = await this.prisma.userBlock.findUnique({
+      where: { blockerId_blockedId: { blockerId, blockedId } },
+    });
+    return block !== null;
   }
 
   private memberInclude(withEmail: boolean) {

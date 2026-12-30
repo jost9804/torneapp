@@ -1,7 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { unlink } from 'fs/promises';
+import { join } from 'path';
 import { AccessService } from '../access/access.service';
 import type { AuthUser } from '../auth/auth.guard';
-import { releaseImage, saveImage } from '../images/images';
+import type { Prisma } from '../generated/prisma/client';
+import { releaseImage, saveImage, UPLOADS_DIR } from '../images/images';
 import { PrismaService } from '../prisma/prisma.service';
 import { StandingsService } from '../standings/standings.service';
 import { CreateTournamentDto } from './dto/create-tournament.dto';
@@ -38,7 +41,10 @@ export class TournamentsService {
   ) {
     const followerId = following ? this.access.signedIn(user).id : null;
     const tournaments = await this.prisma.tournament.findMany({
-      where: followerId ? { follows: { some: { userId: followerId } } } : undefined,
+      where: {
+        ...(followerId ? { follows: { some: { userId: followerId } } } : {}),
+        ...(user ? this.notBlocked(user.id) : {}),
+      },
       orderBy: popular
         ? [{ likes: { _count: 'desc' } }, { follows: { _count: 'desc' } }, { createdAt: 'desc' }]
         : { createdAt: 'desc' },
@@ -86,15 +92,44 @@ export class TournamentsService {
   async remove(user: AuthUser | undefined, id: string) {
     await this.findOne(id);
     await this.access.requireAdmin(user, id);
-    const deleted = await this.prisma.tournament.delete({
+    await this.deleteFiles(await this.deleteRecord(this.prisma, id));
+  }
+
+  /** Deletes the row; pass the result to `deleteFiles` once the change is committed. */
+  deleteRecord(db: PrismaService | Prisma.TransactionClient, id: string) {
+    return db.tournament.delete({
       where: { id },
-      include: { teams: { select: { crestUrl: true } } },
+      select: { imageUrl: true, rulesPdfPath: true, teams: { select: { crestUrl: true } } },
     });
+  }
+
+  async deleteFiles(deleted: Awaited<ReturnType<TournamentsService['deleteRecord']>>) {
     await Promise.all(
       [deleted.imageUrl, ...deleted.teams.map((t) => t.crestUrl)].map((path) =>
         releaseImage(this.prisma, path),
       ),
     );
+    if (deleted.rulesPdfPath) {
+      await unlink(join(UPLOADS_DIR, deleted.rulesPdfPath)).catch(() => undefined);
+    }
+  }
+
+  /** Hides what blocked people organize, except tournaments the viewer already takes part in. */
+  private notBlocked(viewerId: string): Prisma.TournamentWhereInput {
+    return {
+      OR: [
+        { memberships: { some: { userId: viewerId } } },
+        {
+          memberships: {
+            none: {
+              role: 'ADMIN',
+              status: 'ACTIVE',
+              user: { blockedBy: { some: { blockerId: viewerId } } },
+            },
+          },
+        },
+      ],
+    };
   }
 
   /** Replaces the tournament's picture; only its admins may. */

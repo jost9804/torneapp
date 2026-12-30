@@ -69,7 +69,20 @@ export class ClubsService {
     const query = q?.trim();
     if (!query || query.length < 2) return [];
     return this.prisma.club.findMany({
-      where: { name: { contains: query, mode: 'insensitive' } },
+      where: {
+        name: { contains: query, mode: 'insensitive' },
+        // Teams created by people the viewer blocked stay out of the search
+        ...(user
+          ? {
+              members: {
+                none: {
+                  role: 'OWNER',
+                  user: { blockedBy: { some: { blockerId: user.id } } },
+                },
+              },
+            }
+          : {}),
+      },
       orderBy: { name: 'asc' },
       take: 20,
       include: { _count: { select: { entries: true } } },
@@ -225,7 +238,14 @@ export class ClubsService {
     const invitee = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
-    if (!invitee) {
+    const { id: inviterId } = this.access.signedIn(user);
+    const blocked =
+      invitee !== null &&
+      (await this.prisma.userBlock.count({
+        where: { blockerId: invitee.id, blockedId: inviterId },
+      })) > 0;
+    // Someone who blocked the inviter looks the same as someone without an account
+    if (!invitee || blocked) {
       throw new NotFoundException(
         'No hay ninguna cuenta con ese correo. Pídele que se registre primero.',
       );

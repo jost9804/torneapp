@@ -1,5 +1,6 @@
 import { Transform } from 'class-transformer';
 import {
+  Equals,
   IsEmail,
   IsNotEmpty,
   IsString,
@@ -25,6 +26,11 @@ export class RegisterDto {
   @MinLength(8, { message: 'La contraseña debe tener al menos 8 caracteres' })
   @MaxLength(128)
   password: string;
+
+  @Equals(true, {
+    message: 'Actualiza la app y acepta los términos de uso para crear tu cuenta',
+  })
+  acceptTerms: boolean;
 }
 
 export class LoginDto {

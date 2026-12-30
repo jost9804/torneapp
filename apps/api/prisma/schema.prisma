@@ -74,6 +74,10 @@ model User {
   avatarUrl       String?
   /// Set once the user enters the code sent by email (Google/Facebook count as confirmed)
   emailVerifiedAt DateTime?
+  /// When the user accepted the terms of use, required before publishing anything
+  termsAcceptedAt DateTime?
+  /// Set by moderation: the account can no longer sign in, publish or manage anything
+  suspendedAt     DateTime?
   createdAt       DateTime           @default(now())
   emailCode       EmailCode?
   memberships     Membership[]
@@ -83,6 +87,53 @@ model User {
   follows         TournamentFollow[]
   clubRoles       ClubMember[]
   entryRequests   EntryRequest[]
+  reports         Report[]
+  blocking        UserBlock[]        @relation("Blocker")
+  blockedBy       UserBlock[]        @relation("Blocked")
+}
+
+enum ReportTarget {
+  TOURNAMENT
+  CLUB
+  USER
+}
+
+enum ReportReason {
+  OFFENSIVE
+  HARASSMENT
+  SEXUAL
+  IMPERSONATION
+  SPAM
+  OTHER
+}
+
+/// Someone flagged public content or a person; moderation reviews it by hand
+model Report {
+  id         String       @id @default(uuid())
+  reporterId String?
+  reporter   User?        @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+  targetType ReportTarget
+  /// Not a relation: the report outlives the content it points to
+  targetId   String
+  targetName String
+  reason     ReportReason
+  details    String?
+  createdAt  DateTime     @default(now())
+  resolvedAt DateTime?
+
+  @@index([resolvedAt, createdAt])
+}
+
+/// The blocker stops seeing the blocked user's content, who can't join or add them
+model UserBlock {
+  blockerId String
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
 }
 
 /// The pending email confirmation code; one per user, replaced on every resend

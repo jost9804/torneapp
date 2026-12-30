@@ -56,6 +56,35 @@ export class MailService {
     }
   }
 
+  /** Tells the support inbox that something was reported and how to act on it. */
+  async sendReport(report: {
+    id: string;
+    targetType: string;
+    targetId: string;
+    targetName: string;
+    reason: string;
+    details: string | null;
+  }) {
+    const to = process.env.SUPPORT_EMAIL;
+    if (!to) {
+      this.logger.warn(`SUPPORT_EMAIL not set; report ${report.id} not emailed`);
+      return;
+    }
+    const text = [
+      `Reportaron: ${report.targetType} «${report.targetName}» (${report.targetId})`,
+      `Motivo: ${report.reason}`,
+      `Detalles: ${report.details ?? 'sin detalles'}`,
+      `Reporte: ${report.id}`,
+      'Para revisarlo en el servidor: docker compose exec api node dist/scripts/moderate.js list',
+    ].join('\n');
+    await this.send({
+      to,
+      subject: `Reporte en TorneApp: ${report.targetName}`,
+      text,
+      html: `<pre style="font-family:Arial,sans-serif;white-space:pre-wrap">${escapeHtml(text)}</pre>`,
+    });
+  }
+
   /** The 6-digit confirmation code, in plain text and a simple branded HTML. */
   sendVerificationCode(
     to: string,

@@ -1,6 +1,15 @@
 import { Image } from 'expo-image';
 import { Link, router } from 'expo-router';
-import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { VerifyEmailNotice } from '@/components/auth/verify-email-notice';
 import { ThemedText } from '@/components/themed-text';
@@ -10,8 +19,9 @@ import { ListRow } from '@/components/ui/list-row';
 import { FontFamily, MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
-import type { User } from '@/lib/api';
+import { api, type User } from '@/lib/api';
 import { CLUB_ROLE_LABEL, plural } from '@/lib/format';
+import { imageForm, imageUrl, pickSquareImage } from '@/lib/images';
 import { useMyClubs } from '@/lib/queries';
 
 const AVATAR_SIZE = 88;
@@ -24,10 +34,11 @@ function initials(name: string) {
 
 function Avatar({ user }: { user: User }) {
   const theme = useTheme();
-  if (user.avatarUrl) {
+  const source = imageUrl(user.avatarUrl);
+  if (source) {
     return (
       <Image
-        source={user.avatarUrl}
+        source={source}
         style={styles.avatar}
         contentFit="cover"
         accessibilityLabel={`Foto de ${user.name}`}
@@ -77,6 +88,53 @@ function MyClubs() {
         </ThemedText>
       ) : null}
       <Button title="Crear equipo" variant="secondary" onPress={() => router.push('/clubs/new')} />
+    </View>
+  );
+}
+
+/** Tapping the photo picks a new one from the phone's library or the computer. */
+function EditableAvatar({ user, onChange }: { user: User; onChange: (user: User) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const change = async () => {
+    setError(null);
+    try {
+      const image = await pickSquareImage();
+      if (!image) return;
+      setBusy(true);
+      onChange(await api.auth.setAvatar(await imageForm(image)));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo cambiar la foto');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.names}>
+      <Pressable
+        onPress={change}
+        disabled={busy}
+        accessibilityRole="button"
+        accessibilityLabel="Cambiar foto de perfil"
+        style={({ pressed }) => ({ opacity: busy ? 0.5 : pressed ? 0.7 : 1 })}
+      >
+        <Avatar user={user} />
+        {busy ? <ActivityIndicator style={StyleSheet.absoluteFill} /> : null}
+      </Pressable>
+      <ThemedText
+        type="linkPrimary"
+        accessibilityRole="button"
+        onPress={busy ? undefined : change}
+      >
+        {busy ? 'Subiendo…' : user.avatarUrl ? 'Cambiar foto' : 'Agregar foto'}
+      </ThemedText>
+      {error ? (
+        <ThemedText type="small" themeColor="danger">
+          {error}
+        </ThemedText>
+      ) : null}
     </View>
   );
 }
@@ -134,7 +192,7 @@ export default function ProfileScreen() {
     <ScrollView contentInsetAdjustmentBehavior="automatic">
       <View style={styles.content}>
         <View style={styles.identity}>
-          <Avatar user={user} />
+          <EditableAvatar user={user} onChange={auth.setUser} />
           <View style={styles.names}>
             <ThemedText type="subtitle" style={styles.centerText}>
               {user.name}

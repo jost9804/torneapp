@@ -14,7 +14,7 @@ export default function TabLayout() {
         />
         <NativeTabs.Trigger.Label>Explorar</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="(following)">
+      <NativeTabs.Trigger name="(saved)">
         <NativeTabs.Trigger.Icon sf={{ default: 'star', selected: 'star.fill' }} md="star" />
         <NativeTabs.Trigger.Label>Siguiendo</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>

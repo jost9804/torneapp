@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SocialButtons } from '@/components/auth/social-buttons';
+import { AcceptTerms } from '@/components/legal/terms-note';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,7 +44,9 @@ export default function RegisterScreen() {
     setBusy(true);
     try {
       // Email sign-ups confirm their address next; Google and Facebook already did
-      await signIn(await api.auth.register({ name: name.trim(), email: email.trim(), password }));
+      await signIn(
+        await api.auth.register({ name: name.trim(), email: email.trim(), password, acceptTerms }),
+      );
       router.replace('/verify-email');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo crear la cuenta');
@@ -118,6 +122,7 @@ export default function RegisterScreen() {
                 </ThemedText>
               ) : null}
             </View>
+            <AcceptTerms checked={acceptTerms} onChange={setAcceptTerms} />
             {error ? <ThemedText themeColor="danger">{error}</ThemedText> : null}
             <Button
               title="Crear cuenta"
@@ -126,7 +131,8 @@ export default function RegisterScreen() {
                 name.trim().length === 0 ||
                 email.trim().length === 0 ||
                 password.length < MIN_PASSWORD ||
-                !matches
+                !matches ||
+                !acceptTerms
               }
               onPress={submit}
             />

@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SocialButtons } from '@/components/auth/social-buttons';
+import { TermsNote } from '@/components/legal/terms-note';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
@@ -79,6 +80,7 @@ export default function LoginScreen() {
               disabled={email.trim().length === 0 || password.length === 0}
               onPress={submit}
             />
+            <TermsNote action="entrar" />
             <SocialButtons onSession={finish} onError={setError} />
             <View style={styles.footer}>
               <ThemedText type="small" themeColor="textSecondary">

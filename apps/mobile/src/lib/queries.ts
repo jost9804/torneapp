@@ -351,3 +351,26 @@ export function useReviewPlayerRequest(tournamentId: string) {
     },
   });
 }
+
+export function useDeletionPreview() {
+  return useQuery({
+    queryKey: ['account', 'deletion'],
+    queryFn: api.account.deletionPreview,
+    // Roles may have changed since the page was last open
+    staleTime: 0,
+  });
+}
+
+export function useBlockedUsers() {
+  return useQuery({ queryKey: ['blocks'], queryFn: api.moderation.blocked });
+}
+
+/** Blocking hides that person's tournaments, so every list reloads. */
+export function useBlockUser() {
+  const queryClient = useQueryClient();
+  const onSuccess = () => queryClient.invalidateQueries();
+  return {
+    block: useMutation({ mutationFn: api.moderation.block, onSuccess }),
+    unblock: useMutation({ mutationFn: api.moderation.unblock, onSuccess }),
+  };
+}

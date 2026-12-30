@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { VerifyEmailNotice } from '@/components/auth/verify-email-notice';
 import { ThemedText } from '@/components/themed-text';
@@ -14,6 +14,7 @@ import { TextField } from '@/components/ui/text-field';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { api, TournamentFormat } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { filePart } from '@/lib/upload';
 import { imageForm, type PickedImage } from '@/lib/images';
 import { useCreateTournament } from '@/lib/queries';
 
@@ -39,36 +40,49 @@ export default function CreateTournamentScreen() {
     if (!image) return;
     setError(null);
     setUploading(true);
+    let tournamentId: string;
     try {
-      const tournament = await createTournament.mutateAsync({
-        name: name.trim(),
-        format,
-      });
-      await api.tournaments.uploadImage(tournament.id, await imageForm(image));
-      if (rulesFile) {
+      const tournament = await createTournament.mutateAsync({ name: name.trim(), format });
+      tournamentId = tournament.id;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se pudo crear el torneo');
+      setUploading(false);
+      return;
+    }
+
+    // The tournament exists now; a failed upload must not lead to creating it twice
+    const problems: string[] = [];
+    try {
+      await api.tournaments.uploadImage(tournamentId, await imageForm(image));
+    } catch {
+      problems.push('la imagen (tócala en el torneo para subirla de nuevo)');
+    }
+    if (rulesFile) {
+      try {
         const form = new FormData();
         if (Platform.OS === 'web' && rulesFile.file) {
           form.append('file', rulesFile.file);
         } else {
-          form.append('file', {
-            uri: rulesFile.uri,
-            name: rulesFile.name ?? 'rules.pdf',
-            type: 'application/pdf',
-          } as unknown as Blob);
+          form.append(
+            'file',
+            filePart(rulesFile.uri, rulesFile.name ?? 'rules.pdf', 'application/pdf'),
+          );
         }
-        await api.tournaments.uploadRules(tournament.id, form);
+        await api.tournaments.uploadRules(tournamentId, form);
+      } catch {
+        problems.push('el reglamento');
       }
-      // Leave the tab ready for the next one, then open the new tournament
-      setName('');
-      setFormat('ROUND_ROBIN');
-      setRulesFile(null);
-      setImage(null);
-      router.push({ pathname: '/tournaments/[id]', params: { id: tournament.id } });
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo crear el torneo');
-    } finally {
-      setUploading(false);
     }
+    setUploading(false);
+    if (problems.length > 0) {
+      Alert.alert('Torneo creado', `No se pudo subir ${problems.join(' ni ')}.`);
+    }
+    // Leave the tab ready for the next one, then open the new tournament
+    setName('');
+    setFormat('ROUND_ROBIN');
+    setRulesFile(null);
+    setImage(null);
+    router.push({ pathname: '/tournaments/[id]', params: { id: tournamentId } });
   };
 
   if (auth.status === 'loading') return <LoadingView />;

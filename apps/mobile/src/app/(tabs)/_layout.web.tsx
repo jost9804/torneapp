@@ -55,7 +55,7 @@ export default function TabLayout() {
         <TabTrigger name="(index)" href="/(tabs)/(index)" asChild>
           <TabButton icon="explore" label="Explorar" />
         </TabTrigger>
-        <TabTrigger name="(following)" href="/(tabs)/(following)/following" asChild>
+        <TabTrigger name="(saved)" href="/(tabs)/(saved)/following" asChild>
           <TabButton icon="following" label="Siguiendo" />
         </TabTrigger>
         <TabTrigger name="create" href="/create" asChild>

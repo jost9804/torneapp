@@ -2,6 +2,7 @@ import { Link, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ReportLink } from '@/components/moderation/report-link';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
@@ -188,6 +189,9 @@ function MembersSection({
               {CLUB_ROLE_LABEL[member.role]}
             </ThemedText>
           </View>
+          {member.user.id !== viewerId ? (
+            <ReportLink type="USER" id={member.user.id} name={member.user.name} />
+          ) : null}
           {canRemove(member) ? (
             <ThemedText type="linkPrimary" accessibilityRole="button" onPress={() => remove(member)}>
               Quitar
@@ -396,6 +400,9 @@ export default function ClubScreen() {
           {isAdmin ? <NameSection key={club.name} club={club} mutations={mutations} /> : null}
           <MembersSection club={club} mutations={mutations} viewerId={auth.user?.id ?? null} />
           <SquadSection club={club} mutations={mutations} isAdmin={isAdmin} />
+          {isAdmin ? null : (
+            <ReportLink type="CLUB" id={club.id} name={club.name} label="Reportar equipo" />
+          )}
           {isOwner && history.data?.length === 0 ? (
             <Button title="Eliminar equipo" variant="danger" onPress={remove} />
           ) : null}

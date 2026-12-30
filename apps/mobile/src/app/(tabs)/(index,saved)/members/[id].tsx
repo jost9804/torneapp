@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { ReportLink } from '@/components/moderation/report-link';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
@@ -67,6 +68,7 @@ function PendingRow({
           Pide ser {memberLine(member, true)}
           {member.user.email ? ` · ${member.user.email}` : ''}
         </ThemedText>
+        <ReportLink type="USER" id={member.user.id} name={member.user.name} />
       </View>
       {roster.length > 0 ? (
         <View style={styles.field}>
@@ -252,6 +254,9 @@ export default function MembersScreen() {
                           {memberLine(member)}
                         </ThemedText>
                       </View>
+                      {member.user.id !== userId ? (
+                        <ReportLink type="USER" id={member.user.id} name={member.user.name} />
+                      ) : null}
                       {isAdmin && member.user.id !== userId ? (
                         <ThemedText
                           type="linkPrimary"

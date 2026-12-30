@@ -1,5 +1,5 @@
 import { Link } from 'expo-router';
-import type { ReactElement } from 'react';
+import { type ReactElement, useState } from 'react';
 import { SectionList, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -49,12 +49,11 @@ export function TournamentList({
   tournaments,
   sections,
   onRefresh,
-  refreshing,
   header,
   empty,
 }: {
-  onRefresh: () => void;
-  refreshing: boolean;
+  /** Pull to refresh; the spinner shows until it settles */
+  onRefresh: () => Promise<unknown>;
   header?: ReactElement;
   empty: ReactElement;
 } & (
@@ -62,6 +61,17 @@ export function TournamentList({
   | { sections: TournamentSection[]; tournaments?: never }
 )) {
   const theme = useTheme();
+  // Only a pull shows the spinner. Background refetches (after following or liking)
+  // must not drive it: iOS leaves it stuck when it toggles while the tab is hidden.
+  const [pulling, setPulling] = useState(false);
+  const refresh = async () => {
+    setPulling(true);
+    try {
+      await onRefresh();
+    } finally {
+      setPulling(false);
+    }
+  };
   const visible = (sections ?? [{ data: tournaments ?? [] }]).filter((s) => s.data.length > 0);
   return (
     <SectionList
@@ -84,8 +94,8 @@ export function TournamentList({
       }
       stickySectionHeadersEnabled={false}
       contentContainerStyle={styles.list}
-      onRefresh={onRefresh}
-      refreshing={refreshing}
+      onRefresh={refresh}
+      refreshing={pulling}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
     />

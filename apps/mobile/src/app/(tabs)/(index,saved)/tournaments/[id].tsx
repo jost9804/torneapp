@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ReportLink } from '@/components/moderation/report-link';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { FixtureSection } from '@/components/tournament/fixture-section';
@@ -207,6 +208,9 @@ export default function TournamentDetailScreen() {
           ) : null}
           {section === 'standings' ? <StandingsSection tournamentId={id} /> : null}
           {section === 'scorers' ? <ScorersSection tournamentId={id} /> : null}
+          {access.isAdmin ? null : (
+            <ReportLink type="TOURNAMENT" id={id} name={data.name} label="Reportar torneo" />
+          )}
         </View>
       </ScrollView>
     </ThemedView>

@@ -46,6 +46,7 @@ export default function ProfileStack() {
         ) : null}
       </Stack.Screen>
       <Stack.Screen name="settings" options={{ title: 'Ajustes' }} />
+      <Stack.Screen name="blocked" options={{ title: 'Personas bloqueadas' }} />
     </Stack>
   );
 }

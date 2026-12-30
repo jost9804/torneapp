@@ -242,12 +242,29 @@ const json = (method: string, body?: unknown): RequestInit => ({
 
 export type TournamentListView = 'recent' | 'popular' | 'following';
 
+export type ReportTarget = 'TOURNAMENT' | 'CLUB' | 'USER';
+export type ReportReason =
+  'OFFENSIVE' | 'HARASSMENT' | 'SEXUAL' | 'IMPERSONATION' | 'SPAM' | 'OTHER';
+
+export interface BlockedUser {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
+/** What disappears with the account */
+export interface DeletionPreview {
+  needsPassword: boolean;
+  tournaments: { id: string; name: string }[];
+  clubs: { id: string; name: string }[];
+}
+
 export type AddPlayerResult =
   { status: 'ADDED'; player: Player } | { status: 'PENDING'; request: PlayerRequest };
 
 export const api = {
   auth: {
-    register: (data: { email: string; name: string; password: string }) =>
+    register: (data: { email: string; name: string; password: string; acceptTerms: boolean }) =>
       request<Session>('/auth/register', json('POST', data)),
     login: (data: { email: string; password: string }) =>
       request<Session>('/auth/login', json('POST', data)),
@@ -255,9 +272,26 @@ export const api = {
     facebook: (accessToken: string) =>
       request<Session>('/auth/facebook', json('POST', { accessToken })),
     me: () => request<User & { memberships: ViewerMembership[] }>('/auth/me'),
+    setAvatar: (form: FormData) =>
+      request<User>('/auth/me/avatar', { method: 'PUT', body: form }),
     sendCode: () =>
       request<{ sent: boolean; alreadyVerified: boolean }>('/auth/email/send', json('POST')),
     verifyEmail: (code: string) => request<User>('/auth/email/verify', json('POST', { code })),
+  },
+  account: {
+    deletionPreview: () => request<DeletionPreview>('/account/deletion'),
+    remove: (password?: string) => request<void>('/account', json('DELETE', { password })),
+  },
+  moderation: {
+    report: (data: {
+      targetType: ReportTarget;
+      targetId: string;
+      reason: ReportReason;
+      details?: string;
+    }) => request<void>('/reports', json('POST', data)),
+    blocked: () => request<BlockedUser[]>('/blocks'),
+    block: (userId: string) => request<void>(`/blocks/${userId}`, { method: 'PUT' }),
+    unblock: (userId: string) => request<void>(`/blocks/${userId}`, { method: 'DELETE' }),
   },
   tournaments: {
     list: (view: TournamentListView = 'recent') =>

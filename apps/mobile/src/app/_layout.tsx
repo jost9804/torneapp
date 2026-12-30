@@ -89,6 +89,11 @@ export default function RootLayout() {
               name="verify-email"
               options={{ title: 'Confirmar correo', presentation: 'modal' }}
             />
+            <Stack.Screen name="report" options={{ title: 'Reportar', presentation: 'modal' }} />
+            <Stack.Screen name="privacidad" options={{ title: 'Privacidad' }} />
+            <Stack.Screen name="terminos" options={{ title: 'Términos de uso' }} />
+            <Stack.Screen name="soporte" options={{ title: 'Soporte' }} />
+            <Stack.Screen name="eliminar-cuenta" options={{ title: 'Eliminar cuenta' }} />
             <Stack.Screen name="login" options={{ title: 'Entrar', presentation: 'modal' }} />
             <Stack.Screen
               name="register"

@@ -16,6 +16,12 @@
 		rewrite @tournament /tournaments/[id].html
 		@match path_regexp ^/matches/[^/]+/?$
 		rewrite @match /matches/[id].html
+		@members path_regexp ^/members/[^/]+/?$
+		rewrite @members /members/[id].html
+		@join path_regexp ^/join/[^/]+/?$
+		rewrite @join /join/[id].html
+		@club path_regexp ^/clubs/[0-9a-f-]{36}/?$
+		rewrite @club /clubs/[id].html
 		try_files {path} {path}.html
 		file_server
 	}

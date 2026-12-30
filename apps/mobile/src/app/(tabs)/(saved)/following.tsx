@@ -12,7 +12,7 @@ import { useFollowedTournaments } from '@/lib/queries';
 export default function FollowingScreen() {
   const auth = useAuth();
   const signedIn = auth.status === 'signedIn';
-  const { data, isPending, isError, error, refetch, isRefetching } =
+  const { data, isPending, isError, error, refetch } =
     useFollowedTournaments(signedIn);
 
   if (auth.status === 'loading') return <LoadingView />;
@@ -34,7 +34,6 @@ export default function FollowingScreen() {
     <TournamentList
       tournaments={data}
       onRefresh={refetch}
-      refreshing={isRefetching}
       empty={
         <EmptyView
           title="Aún no sigues torneos"

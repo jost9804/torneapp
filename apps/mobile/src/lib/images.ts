@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
 import { API_URL } from './api';
+import { filePart } from './upload';
 
 /** Pictures are resized on the phone so uploads stay small on mobile data. */
 const MAX_SIDE = 768;
@@ -33,7 +34,10 @@ export async function pickSquareImage(): Promise<PickedImage | null> {
     context.resize(asset.width >= asset.height ? { width: MAX_SIDE } : { height: MAX_SIDE });
   }
   const rendered = await context.renderAsync();
-  const saved = await rendered.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
+  const saved = await rendered.saveAsync({
+    format: SaveFormat.JPEG,
+    compress: 0.8,
+  });
   return { uri: saved.uri };
 }
 
@@ -44,7 +48,7 @@ export async function imageForm(image: PickedImage) {
     // On the web the manipulator returns a blob/data URI
     form.append('file', await (await fetch(image.uri)).blob(), 'image.jpg');
   } else {
-    form.append('file', { uri: image.uri, name: 'image.jpg', type: 'image/jpeg' } as unknown as Blob);
+    form.append('file', filePart(image.uri, 'image.jpg', 'image/jpeg'));
   }
   return form;
 }

@@ -21,7 +21,7 @@ function splitRecent(all: Tournament[], recentIds: string[]) {
 
 /** Explorar: tournaments this device opened lately, then every other one, the most liked first. */
 export default function ExploreScreen() {
-  const { data, isPending, isError, error, refetch, isRefetching } = useTournaments('popular');
+  const { data, isPending, isError, error, refetch } = useTournaments('popular');
   const { data: recentIds = [] } = useRecentlyViewed();
   const { recent, rest } = useMemo(() => splitRecent(data ?? [], recentIds), [data, recentIds]);
 
@@ -35,7 +35,6 @@ export default function ExploreScreen() {
         { title: recent.length > 0 ? 'Más populares' : undefined, data: rest },
       ]}
       onRefresh={refetch}
-      refreshing={isRefetching}
       header={
         data.length > 0 && recent.length === 0 ? (
           <ThemedText type="small" themeColor="textSecondary" style={styles.caption}>

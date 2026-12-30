@@ -91,18 +91,9 @@ function FacebookButton({ onSession, onError }: Props) {
   );
 }
 
-/** Placeholder until the provider's client ID is configured for this build. */
-function UnavailableButton({ provider, onError }: { provider: string; onError: Props['onError'] }) {
-  return (
-    <Button
-      title={`Continuar con ${provider}`}
-      variant="secondary"
-      onPress={() => onError(`El inicio con ${provider} todavía no está configurado.`)}
-    />
-  );
-}
-
+/** Only the providers configured for this build; with none, the screen is email only. */
 export function SocialButtons(props: Props) {
+  if (!GOOGLE_READY && !FACEBOOK_APP_ID) return null;
   return (
     <View style={styles.stack}>
       <View style={styles.divider}>
@@ -110,16 +101,8 @@ export function SocialButtons(props: Props) {
           o
         </ThemedText>
       </View>
-      {GOOGLE_READY ? (
-        <GoogleButton {...props} />
-      ) : (
-        <UnavailableButton provider="Google" onError={props.onError} />
-      )}
-      {FACEBOOK_APP_ID ? (
-        <FacebookButton {...props} />
-      ) : (
-        <UnavailableButton provider="Facebook" onError={props.onError} />
-      )}
+      {GOOGLE_READY ? <GoogleButton {...props} /> : null}
+      {FACEBOOK_APP_ID ? <FacebookButton {...props} /> : null}
     </View>
   );
 }

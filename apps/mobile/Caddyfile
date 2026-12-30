@@ -22,6 +22,9 @@
 		rewrite @join /join/[id].html
 		@club path_regexp ^/clubs/[0-9a-f-]{36}/?$
 		rewrite @club /clubs/[id].html
+		# Keeps Cloudflare from hiding the contact email from readers without JavaScript.
+		@legal path /privacidad /terminos /soporte /eliminar-cuenta
+		header @legal Cache-Control no-transform
 		try_files {path} {path}.html
 		file_server
 	}

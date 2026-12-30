@@ -3,20 +3,23 @@
     "appVersionSource": "remote"
   },
   "build": {
-    "preview": {
-      "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      },
+    "base": {
       "env": {
         "EXPO_PUBLIC_API_URL": "https://api.torneapp.app"
       }
     },
+    "preview": {
+      "extends": "base",
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "channel": "preview"
+    },
     "production": {
+      "extends": "base",
       "autoIncrement": true,
-      "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.torneapp.app"
-      }
+      "channel": "production"
     }
   },
   "submit": {

@@ -1,0 +1,33 @@
+=== Nombre ===
+TorneApp
+
+=== Descripción breve ===
+Organiza tu torneo de fútbol: calendario, resultados, tabla y goleadores.
+
+=== Descripción completa ===
+TorneApp lleva tu torneo de fútbol aficionado de la inscripción al campeón. Para ligas de barrio, torneos veredales, empresariales y entre amigos.
+
+ORGANIZA EL TORNEO
+• Crea el torneo con su imagen y su reglamento en PDF.
+• Recibe las inscripciones de los equipos y apruébalas.
+• Genera el calendario completo: todos contra todos, a una vuelta o ida y vuelta.
+• Asigna un árbitro a cada partido.
+
+SIGUE CADA FECHA
+• Resultados, tabla de posiciones y goleadores siempre al día.
+• Informe de cada partido: goles, tarjetas y observaciones del árbitro.
+• Cualquiera puede ver los torneos, sin crear cuenta.
+• Sigue tus torneos y tenlos a mano.
+
+TU EQUIPO, CON HISTORIA
+• Crea tu equipo una vez e inscríbelo en varios torneos.
+• Guarda su escudo, su plantilla y el puesto que logró en cada torneo.
+• Nombra administradores, técnico, vocero y capitán.
+
+CADA QUIEN EN SU PUESTO
+• Administradores, árbitros, técnicos y jugadores, cada uno con sus permisos.
+• El administrador del torneo aprueba quién participa.
+
+Gratis y sin publicidad. Puedes reportar contenido, bloquear personas y eliminar tu cuenta cuando quieras desde la app o en torneapp.app/eliminar-cuenta.
+
+Soporte: ingeniotechtic@gmail.com

@@ -1,45 +1,64 @@
-# App Store / Play Store checklist
+# Google Play release
 
-Not needed for the demo — this is the roadmap for shipping TorneApp to the stores with EAS (Expo Application Services).
+Android ships through the Ingeniotech organization account in Play Console, so there is no
+closed-testing requirement. iOS is not planned yet.
 
-## Accounts
+| | |
+|---|---|
+| Package | `app.torneapp.mobile` (permanent) |
+| Privacy policy | https://torneapp.app/privacidad |
+| Account deletion | https://torneapp.app/eliminar-cuenta |
+| Terms of use | https://torneapp.app/terminos |
+| Listing texts and graphics | [`store/play/`](../store/play) |
 
-- [ ] Apple Developer Program — $99/year, needed for TestFlight and the App Store
-- [ ] Google Play Console — $25 one-time
-- [ ] Expo account (free tier is enough to start) — `npx eas login`
+## Before a release
 
-## Before building
+1. Set `SUPPORT_EMAIL` in the server's `.env`: content reports are emailed there.
+2. Deploy the API and the web app first; the store build talks to `https://api.torneapp.app`.
+3. Create the reviewer account. It prints a new random password each time:
 
-- [ ] Final app name and availability check (App Store, Play Store, domain)
-- [ ] Bundle identifiers in `app.json`: `ios.bundleIdentifier`, `android.package` (e.g. `com.torneapp.app`)
-- [ ] Final icon (1024×1024, no transparency for iOS) and splash screen
-- [ ] Version + build number strategy (`expo.version`, autoIncrement in EAS)
-- [ ] Production API hosted with HTTPS (stores reject plain-HTTP backends; iOS ATS requires TLS)
-- [ ] Auth/accounts decision: if the app has user accounts, Apple requires account deletion in-app
+   ```bash
+   docker compose exec api node dist/scripts/reviewer.js
+   ```
 
-## Legal / privacy
+4. Raise `version` in `apps/mobile/app.json` when native code changes. EAS numbers the builds.
 
-- [ ] Privacy policy URL (required by both stores)
-- [ ] Data-collection disclosure: App Store privacy "nutrition labels" and Play Data Safety form
-- [ ] If minors can use it, review COPPA/family policies
-
-## Build & submit with EAS
+## Build and upload
 
 ```bash
-npx eas build:configure
-npx eas build --platform ios --profile production
-npx eas build --platform android --profile production
-npx eas submit --platform ios
-npx eas submit --platform android
+cd apps/mobile
+npx eas-cli build --platform android --profile production
 ```
 
-- [ ] Test with TestFlight (iOS) and Internal Testing track (Android) before public release
-- [ ] Screenshots for every required device size (EAS/simulator captures work)
-- [ ] Store listing texts in Spanish and English
+Upload the `.aab` to the internal testing track, install it from Play on a real phone, and then
+promote the same build to production. An APK signed by EAS and the Play version cannot be
+installed over each other: uninstall one first.
 
-## Review-guideline pitfalls to avoid
+JavaScript-only fixes go out without a review:
 
-- Crashes or obviously unfinished sections (Apple rejects "demo-quality" apps)
-- Login walls without a reason; offer guest/read-only viewing of tournaments
-- Placeholder content or broken links in the listing
-- Asking for permissions the app does not clearly need
+```bash
+npm run update:production
+```
+
+## Play Console declarations
+
+- **App access:** restricted parts need an account; give the reviewer credentials.
+- **Ads:** none. **Advertising ID:** not used.
+- **Target audience:** 18 and over.
+- **Content rating (IARC):** users interact and share content; it can be reported, and people can be blocked.
+- **Data safety:** encrypted in transit, deletion available, nothing shared with third parties.
+  - Required: name, email, user IDs, other user-generated content.
+  - Optional: photos (tournament, team and profile pictures).
+  - Purpose: app functionality and account management.
+
+## Moderation
+
+Reports must be reviewed. From the server:
+
+```bash
+docker compose exec api node dist/scripts/moderate.js list
+docker compose exec api node dist/scripts/moderate.js remove-tournament <tournamentId>
+docker compose exec api node dist/scripts/moderate.js clear-club <clubId>
+docker compose exec api node dist/scripts/moderate.js suspend <userId>
+docker compose exec api node dist/scripts/moderate.js resolve <reportId>
+```

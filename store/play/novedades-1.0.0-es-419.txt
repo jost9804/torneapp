@@ -1,0 +1,1 @@
+Primera versión de TorneApp: crea tu torneo de fútbol, inscribe equipos, genera el calendario y sigue resultados, tabla y goleadores.
